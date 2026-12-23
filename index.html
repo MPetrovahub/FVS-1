@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 10-дневно Коледно спортно предизвикателство (1. клас)</title>
+    <style>
+        /* =========================================================
+           1. ОСНОВНИ ПРОМЕНЛИВИ И КОЛЕДНА ТЕМА (БЕЗ ВЪНШНИ CDN)
+           ========================================================= */
+        :root {
+            --red: #C62828;
+            --red-dark: #8E0000;
+            --green: #1B5E20;
+            --green-mid: #2E7D32;
+            --green-light: #E8F5E9;
+            --gold: #F59E0B;
+            --gold-light: #FEF3C7;
+            --cream: #FFFDF7;
+            --surface: #FFFFFF;
+            --text: #1E293B;
+            --text-muted: #475569;
+            --border: #E2E8F0;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+            --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(160deg, #0F3D1E 0%, #1B5E20 45%, #7F1D1D 100%);
+            color: var(--text);
+            line-height: 1.45;
+            min-height: 100vh;
+            padding-bottom: 56px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        button, input, select {
+            font-family: inherit;
+        }
+
+        /* Платно за падащи снежинки */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Основен контейнер */
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 20px 14px 0;
+        }
+
+        /* =========================================================
+           2. ЗАГЛАВНА КАРТА И ЗАДЪЛЖИТЕЛНИ ПОЛЕТА ЗА УЧЕНИКА
+           ========================================================= */
+        .hero-card {
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            color: #FFFFFF;
+            border-radius: var(--radius-lg);
+            padding: 26px 22px;
+            border: 3px solid var(--gold);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .hero-kicker {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.25);
+            color: #FDE68A;
+            border: 1px solid rgba(253, 230, 138, 0.6);
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .hero-card h1 {
+            font-size: clamp(1.45rem, 3.6vw, 2.25rem);
+            font-weight: 900;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .hero-subtitle {
+            color: #FEE2E2;
+            font-size: 0.98rem;
+            margin-bottom: 18px;
+        }
+
+        .student-box {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 14px;
+        }
+
+        .field-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #FDE68A;
+            margin-bottom: 6px;
+        }
+
+        .req-star {
+            color: #FEF08A;
+            font-size: 1rem;
+        }
+
+        .field-group input,
+        .field-group select {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            border: 2.5px solid transparent;
+            background: #FFFFFF;
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 700;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .field-group input:focus,
+        .field-group select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+        }
+
+        .input-error {
+            border-color: #EF4444 !important;
+            background-color: #FEF2F2 !important;
+            box-shadow: 0 0 0 4px rgba(254, 202, 202, 0.7) !important;
+        }
+
+        .student-note {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.86rem;
+            color: #FEF2F2;
+        }
+
+        .error-banner {
+            display: none;
+            background: #FFFFFF;
+            color: #B91C1C;
+            border: 2px solid #FCA5A5;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.86rem;
+        }
+
+        .error-banner.show {
+            display: inline-block;
+        }
+
+        /* =========================================================
+           3. КАРТА ЗА НАПРЕДЪК И ЗНАЧКА
+           ========================================================= */
+        .progress-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 18px 22px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--gold);
+        }
+
+        .progress-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stats-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-pill {
+            background: var(--green-light);
+            color: var(--green);
+            border: 1.5px solid #A5D6A7;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .stat-pill.red {
+            background: #FEE2E2;
+            color: var(--red-dark);
+            border-color: #FCA5A5;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 18px;
+            background: #E2E8F0;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1.5px solid #CBD5E1;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--green-mid), var(--gold), var(--red));
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .autosave-note {
+            margin-top: 8px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        /* =========================================================
+           4. ИНТЕРАКТИВНА ТАБЛИЦА 10×10
+           ========================================================= */
+        .table-card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--green);
+            margin-bottom: 20px;
+        }
+
+        .table-header-info {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .table-header-info h2 {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: var(--green);
+        }
+
+        .table-hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: var(--radius-md);
+            border: 2px solid #CBD5E1;
+        }
+
+        table {
+            width: 100%;
+            min-width: 780px;
+            border-collapse: collapse;
+            background: #FFFFFF;
+        }
+
+        thead th {
+            background: var(--green);
+            color: #FFFFFF;
+            padding: 10px 6px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-align: center;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            vertical-align: middle;
+        }
+
+        thead th:first-child {
+            text-align: left;
+            padding: 12px 14px;
+            min-width: 280px;
+            position: sticky;
+            left: 0;
+            z-index: 3;
+            background: var(--green);
+        }
+
+        thead th:last-child {
+            border-right: none;
+        }
+
+        .day-header-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.14);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            padding: 5px 4px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.85rem;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .day-header-btn:hover {
+            background: rgba(245, 158, 11, 0.45);
+        }
+
+        .day-header-btn:active {
+            transform: scale(0.95);
+        }
+
+        .day-count {
+            font-size: 0.7rem;
+            color: #FDE68A;
+            font-weight: 700;
+        }
+
+        tbody tr {
+            border-bottom: 1.5px solid var(--border);
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--cream);
+        }
+
+        tbody td {
+            padding: 8px 6px;
+            text-align: center;
+            border-right: 1px solid var(--border);
+        }
+
+        tbody td:last-child {
+            border-right: none;
+        }
+
+        tbody td.exercise-cell {
+            text-align: left;
+            padding: 10px 14px;
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: inherit;
+        }
+
+        tbody tr:nth-child(odd) td.exercise-cell {
+            background: #FFFFFF;
+        }
+
+        tbody tr:nth-child(even) td.exercise-cell {
+            background: var(--cream);
+        }
+
+        .ex-row-inner {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .ex-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: var(--red);
+            color: #FFFFFF;
+            font-weight: 900;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .ex-title {
+            font-weight: 800;
+            color: #0F172A;
+            font-size: 0.94rem;
+        }
+
+        .ex-desc {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Бутони за отметка (10x10 клетки) */
+        .check-cell-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid #CBD5E1;
+            background: #FFFFFF;
+            color: transparent;
+            font-size: 1.25rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.14s ease;
+        }
+
+        .check-cell-btn:hover {
+            border-color: var(--green-mid);
+            background: var(--green-light);
+        }
+
+        .check-cell-btn.checked {
+            background: var(--green-mid);
+            border-color: var(--green);
+            color: #FFFFFF;
+            box-shadow: 0 3px 8px rgba(27, 94, 32, 0.3);
+            transform: scale(1.04);
+        }
+
+        /* =========================================================
+           5. ДОЛНИ БУТОНИ
+           ========================================================= */
+        .actions-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            margin-top: 8px;
+        }
+
+        .actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn {
+            cursor: pointer;
+            border: none;
+            font-weight: 800;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .btn-email {
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            color: #FFFFFF;
+            font-size: 1.05rem;
+            padding: 15px 28px;
+            box-shadow: 0 8px 20px rgba(142, 0, 0, 0.35);
+            border: 2px solid #FECACA;
+        }
+
+        .btn-email:hover {
+            background: linear-gradient(135deg, var(--red-dark) 0%, #6D0000 100%);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, var(--gold) 0%, #D97706 100%);
+            color: #FFFFFF;
+            font-size: 1.05rem;
+            padding: 15px 28px;
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.4);
+            border: 2px solid #FEF3C7;
+        }
+
+        .btn-copy:hover {
+            background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+            border: 1.5px solid rgba(255, 255, 255, 0.45);
+            font-size: 0.9rem;
+            padding: 9px 18px;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Toast съобщение */
+        #copyToast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--green);
+            color: #FFFFFF;
+            border: 2px solid #A5D6A7;
+            font-weight: 800;
+            padding: 14px 24px;
+            border-radius: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            z-index: 60;
+            display: none;
+            text-align: center;
+            max-width: 92vw;
+            font-size: 0.96rem;
+        }
+
+        #copyToast.show {
+            display: block;
+        }
+
+        /* Персонализиран модален прозорец за потвърждение (вместо confirm()) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 70;
+            padding: 16px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #FFFFFF;
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            border-top: 6px solid var(--red);
+        }
+
+        .modal-box h4 {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #0F172A;
+            margin-bottom: 8px;
+        }
+
+        .modal-box p {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-modal-cancel {
+            background: #E2E8F0;
+            color: #1E293B;
+            padding: 10px 18px;
+            font-size: 0.95rem;
+        }
+
+        .btn-modal-confirm {
+            background: var(--red);
+            color: #FFFFFF;
+            padding: 10px 18px;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 640px) {
+            .student-box {
+                grid-template-columns: 1fr;
+            }
+            .hero-card {
+                padding: 20px 16px;
+            }
+            .table-card {
+                padding: 14px 12px;
+            }
+            .btn-copy,
+            .btn-email {
+                width: 100%;
+                font-size: 1rem;
+                padding: 14px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="snowCanvas"></canvas>
+
+    <div id="copyToast">Резултатът е копиран! Постави го във Viber, Teams или Classroom.</div>
+
+    <!-- Прозорец за потвърждение при изтриване -->
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal-box">
+            <h4>🔄 Започни отначало?</h4>
+            <p>Сигурни ли сте, че искате да изчистите всички отметки за 10-те дни?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-modal-cancel" id="cancelResetBtn">Отказ</button>
+                <button type="button" class="btn btn-modal-confirm" id="confirmResetBtn">Да, изчисти</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="container">
+        <!-- Заглавна карта със задължителни полета -->
+        <header class="hero-card">
+            <span class="hero-kicker">Физическо възпитание и спорт • 1. клас</span>
+            <h1>🎄 10-дневно Коледно спортно предизвикателство</h1>
+            <p class="hero-subtitle">Всеки ден в продължение на 10 дни направи 10-те весели коледни упражнения и отбележи напредъка си!</p>
+
+            <div class="student-box" id="studentBox">
+                <div class="field-group">
+                    <label for="studentName">Име и фамилия <span class="req-star">*</span></label>
+                    <input type="text" id="studentName" required placeholder="Въведи име и фамилия на ученика...">
+                </div>
+                <div class="field-group">
+                    <label for="studentClass">Клас <span class="req-star">*</span></label>
+                    <select id="studentClass" required>
+                        <option value="">— Избери клас —</option>
+                        <option value="1. А">1. А</option>
+                        <option value="1. Б">1. Б</option>
+                        <option value="1. В">1. В</option>
+                        <option value="1. Г">1. Г</option>
+                        <option value="1. Д">1. Д</option>
+                    </select>
+                </div>
+                <div class="student-note">
+                    <span>* Полетата са задължителни, за да копираш готовия резултат.</span>
+                    <span id="nameErrorMsg" class="error-banner">Моля, въведи име и фамилия и избери клас!</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Индикатор за напредък в реално време -->
+        <section class="progress-card">
+            <div class="progress-top">
+                <div class="stats-group">
+                    <span class="stat-pill">Отметки: <strong id="totalDoneText">0 / 100</strong></span>
+                    <span class="stat-pill red">Напредък: <strong id="totalPctText">0%</strong></span>
+                </div>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="autosave-note">
+                <span>💾 Напредъкът се запазва автоматично в това устройство.</span>
+                <span id="daysCompletedText">Напълно завършени дни: 0 / 10</span>
+            </div>
+        </section>
+
+        <!-- Интерактивна таблица 10×10 -->
+        <section class="table-card">
+            <div class="table-header-info">
+                <h2>📋 Моят коледен чек лист (10 дни × 10 упражнения)</h2>
+                <span class="table-hint">💡 Натисни „Д1–Д10“, за да отметнеш или изчистиш целия ден наведнъж.</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr id="tableHeadRow">
+                            <th>🎅 Коледно упражнение (всеки ден)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Долни бутони -->
+        <section class="actions-panel">
+            <div class="actions-row">
+                <button type="button" class="btn btn-email" id="sendEmailBtn">✉️ Изпрати на m.petrova@7suvarna.com</button>
+                <button type="button" class="btn btn-copy" id="copyResultBtn">📋 Копирай резултата</button>
+            </div>
+            <button type="button" class="btn btn-reset" id="resetBtn">🗑️ Изчисти всичко</button>
+        </section>
+    </main>
+
+    <script>
+        /* =========================================================
+           ДАННИ И КОНСТАНТИ
+           ========================================================= */
+        const STORAGE_KEY = 'koledno_sportno_predizvikatelstvo_1klas_v1';
+        const TEACHER_EMAIL = 'm.petrova@7suvarna.com';
+        const NUM_DAYS = 10;
+
+        const EXERCISES = [
+            { title: '„Еленски скокове“', desc: '10 пъти „джъмпинг джак“ (подскоци с разтваряне на краката и пляскане с ръце над главата)' },
+            { title: '„Завърти снежинката“', desc: '10 кръга с ръце напред и 10 назад' },
+            { title: '„Звезда на елхата“', desc: 'протегни се високо на пръсти, после докосни пода (5 пъти)' },
+            { title: '„Джуджешки клякания“', desc: '5 бавни и хубави клякания (гърбът е прав!)' },
+            { title: '„Пътят през снега“', desc: '10 стъпки на пръсти в права линия, без да залиташ' },
+            { title: '„Снежният човек стои мирно“', desc: 'баланс на 1 крак за 10 секунди (по веднъж на крак)' },
+            { title: '„Хвърляне на снежна топка“', desc: '5 хвърляния с топка от чорапи в кош или кутия' },
+            { title: '„Мечето в гората“', desc: '10 крачки „мечешко ходене“ (на ръце и крака)' },
+            { title: '„Тичай като вятъра“', desc: '15 секунди бързо бягане на място с високо вдигнати колене' },
+            { title: '„Коледна усмивка и дишане“', desc: '3 дълбоки вдишвания през носа и бавни издишвания' }
+        ];
+
+        const NUM_EXERCISES = EXERCISES.length;
+        const TOTAL_CELLS = NUM_EXERCISES * NUM_DAYS;
+
+        /* Състояние: grid[упражнение][ден] = boolean */
+        let state = {
+            name: '',
+            cls: '',
+            grid: Array.from({ length: NUM_EXERCISES }, () => Array(NUM_DAYS).fill(false))
+        };
+
+        /* =========================================================
+           LOCAL STORAGE (ЗАПАЗВАНЕ И ЗАРЕЖДАНЕ)
+           ========================================================= */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.name === 'string') state.name = parsed.name;
+                if (typeof parsed.cls === 'string') state.cls = parsed.cls;
+                if (Array.isArray(parsed.grid) && parsed.grid.length === NUM_EXERCISES) {
+                    state.grid = parsed.grid.map(row =>
+                        Array.isArray(row) && row.length === NUM_DAYS
+                            ? row.map(Boolean)
+                            : Array(NUM_DAYS).fill(false)
+                    );
+                }
+            } catch (err) {
+                console.warn('Неуспешно зареждане от localStorage:', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.warn('Неуспешно запазване в localStorage:', err);
+            }
+        }
+
+        /* =========================================================
+           РЕНДЕРИРАНЕ НА ТАБЛИЦАТА 10×10
+           ========================================================= */
+        function buildTable() {
+            const headRow = document.getElementById('tableHeadRow');
+            const tbody = document.getElementById('tableBody');
+
+            // Заглавки Д1 – Д10 с бутони за цял ден
+            for (let d = 0; d < NUM_DAYS; d++) {
+                const th = document.createElement('th');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'day-header-btn';
+                btn.title = `Натисни, за да отметнеш или изчистиш целия Ден ${d + 1}`;
+                btn.innerHTML = `<span>Д${d + 1}</span><span class="day-count" id="dayCount-${d}">0/10</span>`;
+                btn.onclick = () => toggleWholeDay(d);
+                th.appendChild(btn);
+                headRow.appendChild(th);
+            }
+
+            // Редове за 10-те упражнения
+            tbody.innerHTML = '';
+            EXERCISES.forEach((ex, eIdx) => {
+                const tr = document.createElement('tr');
+
+                const tdLabel = document.createElement('td');
+                tdLabel.className = 'exercise-cell';
+                tdLabel.innerHTML = `
+                    <div class="ex-row-inner">
+                        <span class="ex-num">${eIdx + 1}</span>
+                        <div>
+                            <div class="ex-title">${ex.title}</div>
+                            <div class="ex-desc">${ex.desc}</div>
+                        </div>
+                    </div>
+                `;
+                tr.appendChild(tdLabel);
+
+                for (let dIdx = 0; dIdx < NUM_DAYS; dIdx++) {
+                    const td = document.createElement('td');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'check-cell-btn';
+                    btn.id = `cell-${eIdx}-${dIdx}`;
+                    btn.setAttribute('aria-label', `Упражнение ${eIdx + 1}, Ден ${dIdx + 1}`);
+                    btn.textContent = '✓';
+                    btn.onclick = () => toggleCell(eIdx, dIdx);
+                    td.appendChild(btn);
+                    tr.appendChild(td);
+                }
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleCell(eIdx, dIdx) {
+            state.grid[eIdx][dIdx] = !state.grid[eIdx][dIdx];
+            saveState();
+            updateUI();
+        }
+
+        function toggleWholeDay(dIdx) {
+            const allDone = state.grid.every(row => row[dIdx]);
+            const newVal = !allDone;
+            for (let eIdx = 0; eIdx < NUM_EXERCISES; eIdx++) {
+                state.grid[eIdx][dIdx] = newVal;
+            }
+            saveState();
+            updateUI();
+        }
+
+        /* =========================================================
+           ИЗЧИСЛЯВАНЕ НА РЕЗУЛТАТИ
+           ========================================================= */
+        function updateUI() {
+            let totalDone = 0;
+            let fullDays = 0;
+
+            for (let d = 0; d < NUM_DAYS; d++) {
+                let dayDone = 0;
+                for (let e = 0; e < NUM_EXERCISES; e++) {
+                    const checked = state.grid[e][d];
+                    const btn = document.getElementById(`cell-${e}-${d}`);
+                    if (btn) {
+                        btn.classList.toggle('checked', checked);
+                    }
+                    if (checked) {
+                        dayDone++;
+                        totalDone++;
+                    }
+                }
+                const dc = document.getElementById(`dayCount-${d}`);
+                if (dc) dc.textContent = `${dayDone}/10`;
+                if (dayDone === NUM_EXERCISES) fullDays++;
+            }
+
+            const pct = Math.round((totalDone / TOTAL_CELLS) * 100);
+
+            document.getElementById('totalDoneText').textContent = `${totalDone} / ${TOTAL_CELLS}`;
+            document.getElementById('totalPctText').textContent = `${pct}%`;
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            document.getElementById('daysCompletedText').textContent = `Напълно завършени дни: ${fullDays} / ${NUM_DAYS}`;
+        }
+
+        /* =========================================================
+           ВАЛИДАЦИЯ НА ЗАДЪЛЖИТЕЛНИТЕ ПОЛЕТА
+           ========================================================= */
+        function validateStudentInfo() {
+            const nameEl = document.getElementById('studentName');
+            const classEl = document.getElementById('studentClass');
+            const errEl = document.getElementById('nameErrorMsg');
+
+            const nameOk = nameEl.value.trim().length > 0;
+            const classOk = classEl.value.trim().length > 0;
+
+            nameEl.classList.toggle('input-error', !nameOk);
+            classEl.classList.toggle('input-error', !classOk);
+
+            if (!nameOk || !classOk) {
+                errEl.classList.add('show');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                setTimeout(() => (nameOk ? classEl : nameEl).focus(), 350);
+                return false;
+            }
+            errEl.classList.remove('show');
+            return true;
+        }
+
+        /* =========================================================
+           ИЗПРАЩАНЕ ПО ИМЕЙЛ И КОПИРАНЕ НА РЕЗУЛТАТА
+           ========================================================= */
+        function buildReportText() {
+            const name = document.getElementById('studentName').value.trim();
+            const cls = document.getElementById('studentClass').value.trim();
+
+            let totalDone = 0;
+            const dayParts = [];
+            for (let d = 0; d < NUM_DAYS; d++) {
+                let dayDone = 0;
+                for (let e = 0; e < NUM_EXERCISES; e++) {
+                    if (state.grid[e][d]) dayDone++;
+                }
+                totalDone += dayDone;
+                dayParts.push(`Д${d + 1}: ${dayDone}/10`);
+            }
+
+            const pct = Math.round((totalDone / TOTAL_CELLS) * 100);
+
+            const exParts = EXERCISES.map((ex, eIdx) => {
+                let exDone = 0;
+                for (let d = 0; d < NUM_DAYS; d++) {
+                    if (state.grid[eIdx][d]) exDone++;
+                }
+                return `${eIdx + 1}. ${ex.title}: ${exDone}/10`;
+            });
+
+            return [
+                'Коледно спортно предизвикателство (1. клас)',
+                `Име и фамилия: ${name}`,
+                `Клас: ${cls}`,
+                `Изпълнени упражнения: ${totalDone} / 100 (${pct}%)`,
+                '',
+                'По дни:',
+                dayParts.join(', '),
+                '',
+                'По упражнения:',
+                ...exParts
+            ].join('\n');
+        }
+
+        document.getElementById('sendEmailBtn').onclick = () => {
+            if (!validateStudentInfo()) return;
+            const name = document.getElementById('studentName').value.trim();
+            const cls = document.getElementById('studentClass').value.trim();
+            const subject = `Коледно спортно предизвикателство - ${name} (${cls})`;
+            const body = buildReportText();
+            const mailtoUrl = `mailto:${TEACHER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailtoUrl;
+        };
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Грешка при копиране:', err);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function showToast() {
+            const toast = document.getElementById('copyToast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3600);
+        }
+
+        document.getElementById('copyResultBtn').onclick = () => {
+            if (!validateStudentInfo()) return;
+            const text = buildReportText();
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(showToast).catch(() => {
+                    fallbackCopy(text);
+                    showToast();
+                });
+            } else {
+                fallbackCopy(text);
+                showToast();
+            }
+        };
+
+        /* =========================================================
+           ИЗЧИСТВАНЕ НА НАПРЕДЪКА (МОДАЛЕН ПРОЗОРЕЦ)
+           ========================================================= */
+        const resetModal = document.getElementById('resetModal');
+        document.getElementById('resetBtn').onclick = () => resetModal.classList.add('show');
+        document.getElementById('cancelResetBtn').onclick = () => resetModal.classList.remove('show');
+        resetModal.onclick = (e) => {
+            if (e.target === resetModal) resetModal.classList.remove('show');
+        };
+        document.getElementById('confirmResetBtn').onclick = () => {
+            state.grid = Array.from({ length: NUM_EXERCISES }, () => Array(NUM_DAYS).fill(false));
+            saveState();
+            updateUI();
+            resetModal.classList.remove('show');
+        };
+
+        /* =========================================================
+           ЛЕКА АНИМАЦИЯ НА ПАДАЩИ СНЕЖИНКИ
+           ========================================================= */
+        function initSnow() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let w, h, flakes;
+
+            function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+                const count = Math.min(60, Math.floor(w / 18));
+                flakes = Array.from({ length: count }, () => ({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: 1.5 + Math.random() * 3,
+                    vy: 0.5 + Math.random() * 1.1,
+                    vx: -0.4 + Math.random() * 0.8,
+                    alpha: 0.35 + Math.random() * 0.5
+                }));
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                flakes.forEach(f => {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                    ctx.fill();
+                    f.y += f.vy;
+                    f.x += f.vx;
+                    if (f.y > h + 5) {
+                        f.y = -5;
+                        f.x = Math.random() * w;
+                    }
+                    if (f.x > w + 5) f.x = -5;
+                    if (f.x < -5) f.x = w + 5;
+                });
+                requestAnimationFrame(draw);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            draw();
+        }
+
+        /* =========================================================
+           ИНИЦИАЛИЗАЦИЯ
+           ========================================================= */
+        window.addEventListener('load', () => {
+            loadState();
+            buildTable();
+
+            const nameEl = document.getElementById('studentName');
+            const classEl = document.getElementById('studentClass');
+
+            nameEl.value = state.name;
+            classEl.value = state.cls;
+
+            nameEl.addEventListener('input', (e) => {
+                state.name = e.target.value;
+                saveState();
+                if (state.name.trim()) {
+                    nameEl.classList.remove('input-error');
+                    if (classEl.value.trim()) {
+                        document.getElementById('nameErrorMsg').classList.remove('show');
+                    }
+                }
+            });
+
+            classEl.addEventListener('change', (e) => {
+                state.cls = e.target.value;
+                saveState();
+                if (state.cls.trim()) {
+                    classEl.classList.remove('input-error');
+                    if (nameEl.value.trim()) {
+                        document.getElementById('nameErrorMsg').classList.remove('show');
+                    }
+                }
+            });
+
+            updateUI();
+            initSnow();
+        });
+    </script>
+</body>
+</html>
