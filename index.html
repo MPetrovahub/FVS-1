@@ -536,6 +536,54 @@
             background: rgba(255, 255, 255, 0.28);
         }
 
+        /* Преглед на генерираната снимка */
+        .preview-card {
+            display: none;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border-top: 5px solid var(--gold);
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview-card.show {
+            display: block;
+        }
+
+        .preview-card h3 {
+            color: var(--green);
+            font-size: 1.15rem;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        .preview-instruction {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .preview-instruction strong {
+            color: var(--red-dark);
+        }
+
+        .preview-image-wrap {
+            border: 2px solid #CBD5E1;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: #F8FAFC;
+            margin-bottom: 12px;
+        }
+
+        .preview-image-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
         /* Toast съобщение */
         #copyToast {
             position: fixed;
@@ -631,11 +679,10 @@
             .table-card {
                 padding: 14px 12px;
             }
-            .btn-copy,
-            .btn-email {
+            .btn-copy {
                 width: 100%;
-                font-size: 1rem;
-                padding: 14px 20px;
+                font-size: 0.96rem;
+                padding: 14px 16px;
             }
         }
     </style>
@@ -644,7 +691,7 @@
 
     <canvas id="snowCanvas"></canvas>
 
-    <div id="copyToast">Резултатът е копиран! Постави го във Viber, Teams или Classroom.</div>
+    <div id="copyToast">Снимката е готова! Прикачете я и я изпратете на m.petrova@7suvarna.com</div>
 
     <!-- Прозорец за потвърждение при изтриване -->
     <div class="modal-overlay" id="resetModal">
@@ -727,10 +774,20 @@
         <!-- Долни бутони -->
         <section class="actions-panel">
             <div class="actions-row">
-                <button type="button" class="btn btn-email" id="sendEmailBtn">✉️ Изпрати на m.petrova@7suvarna.com</button>
-                <button type="button" class="btn btn-copy" id="copyResultBtn">📋 Копирай резултата</button>
+                <button type="button" class="btn btn-copy" id="copyResultBtn">📸 Копирай резултата и го изпрати на m.petrova@7suvarna.com</button>
             </div>
             <button type="button" class="btn btn-reset" id="resetBtn">🗑️ Изчисти всичко</button>
+        </section>
+
+        <!-- Секция за преглед на генерираната снимка -->
+        <section class="preview-card" id="previewCard">
+            <h3>✅ Снимката на резултата е готова!</h3>
+            <p class="preview-instruction">
+                Снимката е готова! Прикачете я и я изпратете на <strong>m.petrova@7suvarna.com</strong>
+            </p>
+            <div class="preview-image-wrap">
+                <img id="resultPreviewImg" alt="Снимка на резултата от Коледното спортно предизвикателство">
+            </div>
         </section>
     </main>
 
@@ -739,7 +796,6 @@
            ДАННИ И КОНСТАНТИ
            ========================================================= */
         const STORAGE_KEY = 'koledno_sportno_predizvikatelstvo_1klas_v1';
-        const TEACHER_EMAIL = 'm.petrova@7suvarna.com';
         const NUM_DAYS = 10;
 
         const EXERCISES = [
@@ -766,248 +822,237 @@
         };
 
         /* =========================================================
-           LOCAL STORAGE (ЗАПАЗВАНЕ И ЗАРЕЖДАНЕ)
+           ГЕНЕРИРАНЕ НА PNG СНИМКА, КОПИРАНЕ И ИЗТЕГЛЯНЕ
            ========================================================= */
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (typeof parsed.name === 'string') state.name = parsed.name;
-                if (typeof parsed.cls === 'string') state.cls = parsed.cls;
-                if (Array.isArray(parsed.grid) && parsed.grid.length === NUM_EXERCISES) {
-                    state.grid = parsed.grid.map(row =>
-                        Array.isArray(row) && row.length === NUM_DAYS
-                            ? row.map(Boolean)
-                            : Array(NUM_DAYS).fill(false)
-                    );
-                }
-            } catch (err) {
-                console.warn('Неуспешно зареждане от localStorage:', err);
-            }
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
         }
 
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (err) {
-                console.warn('Неуспешно запазване в localStorage:', err);
-            }
-        }
+        function generateResultCanvas() {
+            const name = document.getElementById('studentName').value.trim();
+            const cls = document.getElementById('studentClass').value.trim();
 
-        /* =========================================================
-           РЕНДЕРИРАНЕ НА ТАБЛИЦАТА 10×10
-           ========================================================= */
-        function buildTable() {
-            const headRow = document.getElementById('tableHeadRow');
-            const tbody = document.getElementById('tableBody');
-
-            // Заглавки Д1 – Д10 с бутони за цял ден
-            for (let d = 0; d < NUM_DAYS; d++) {
-                const th = document.createElement('th');
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'day-header-btn';
-                btn.title = `Натисни, за да отметнеш или изчистиш целия Ден ${d + 1}`;
-                btn.innerHTML = `<span>Д${d + 1}</span><span class="day-count" id="dayCount-${d}">0/10</span>`;
-                btn.onclick = () => toggleWholeDay(d);
-                th.appendChild(btn);
-                headRow.appendChild(th);
-            }
-
-            // Редове за 10-те упражнения
-            tbody.innerHTML = '';
-            EXERCISES.forEach((ex, eIdx) => {
-                const tr = document.createElement('tr');
-
-                const tdLabel = document.createElement('td');
-                tdLabel.className = 'exercise-cell';
-                tdLabel.innerHTML = `
-                    <div class="ex-row-inner">
-                        <span class="ex-num">${eIdx + 1}</span>
-                        <div>
-                            <div class="ex-title">${ex.title}</div>
-                            <div class="ex-desc">${ex.desc}</div>
-                        </div>
-                    </div>
-                `;
-                tr.appendChild(tdLabel);
-
-                for (let dIdx = 0; dIdx < NUM_DAYS; dIdx++) {
-                    const td = document.createElement('td');
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'check-cell-btn';
-                    btn.id = `cell-${eIdx}-${dIdx}`;
-                    btn.setAttribute('aria-label', `Упражнение ${eIdx + 1}, Ден ${dIdx + 1}`);
-                    btn.textContent = '✓';
-                    btn.onclick = () => toggleCell(eIdx, dIdx);
-                    td.appendChild(btn);
-                    tr.appendChild(td);
-                }
-
-                tbody.appendChild(tr);
-            });
-        }
-
-        function toggleCell(eIdx, dIdx) {
-            state.grid[eIdx][dIdx] = !state.grid[eIdx][dIdx];
-            saveState();
-            updateUI();
-        }
-
-        function toggleWholeDay(dIdx) {
-            const allDone = state.grid.every(row => row[dIdx]);
-            const newVal = !allDone;
-            for (let eIdx = 0; eIdx < NUM_EXERCISES; eIdx++) {
-                state.grid[eIdx][dIdx] = newVal;
-            }
-            saveState();
-            updateUI();
-        }
-
-        /* =========================================================
-           ИЗЧИСЛЯВАНЕ НА РЕЗУЛТАТИ
-           ========================================================= */
-        function updateUI() {
             let totalDone = 0;
-            let fullDays = 0;
-
+            const dayTotals = Array(NUM_DAYS).fill(0);
             for (let d = 0; d < NUM_DAYS; d++) {
-                let dayDone = 0;
                 for (let e = 0; e < NUM_EXERCISES; e++) {
-                    const checked = state.grid[e][d];
-                    const btn = document.getElementById(`cell-${e}-${d}`);
-                    if (btn) {
-                        btn.classList.toggle('checked', checked);
-                    }
-                    if (checked) {
-                        dayDone++;
+                    if (state.grid[e][d]) {
                         totalDone++;
+                        dayTotals[d]++;
                     }
                 }
-                const dc = document.getElementById(`dayCount-${d}`);
-                if (dc) dc.textContent = `${dayDone}/10`;
-                if (dayDone === NUM_EXERCISES) fullDays++;
             }
-
             const pct = Math.round((totalDone / TOTAL_CELLS) * 100);
+            const fullDays = dayTotals.filter(v => v === NUM_EXERCISES).length;
 
-            document.getElementById('totalDoneText').textContent = `${totalDone} / ${TOTAL_CELLS}`;
-            document.getElementById('totalPctText').textContent = `${pct}%`;
-            document.getElementById('progressFill').style.width = `${pct}%`;
-            document.getElementById('daysCompletedText').textContent = `Напълно завършени дни: ${fullDays} / ${NUM_DAYS}`;
-        }
+            // Размери на изображението
+            const W = 1200;
+            const H = 860;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
 
-        /* =========================================================
-           ВАЛИДАЦИЯ НА ЗАДЪЛЖИТЕЛНИТЕ ПОЛЕТА
-           ========================================================= */
-        function validateStudentInfo() {
-            const nameEl = document.getElementById('studentName');
-            const classEl = document.getElementById('studentClass');
-            const errEl = document.getElementById('nameErrorMsg');
+            // Фон (коледен градиент)
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#0F3D1E');
+            bgGrad.addColorStop(0.5, '#1B5E20');
+            bgGrad.addColorStop(1, '#7F1D1D');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
 
-            const nameOk = nameEl.value.trim().length > 0;
-            const classOk = classEl.value.trim().length > 0;
+            // Бяла основна карта
+            drawRoundedRect(ctx, 32, 32, W - 64, H - 64, 24);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#F59E0B';
+            ctx.stroke();
 
-            nameEl.classList.toggle('input-error', !nameOk);
-            classEl.classList.toggle('input-error', !classOk);
+            // Червена заглавна лента
+            const headerGrad = ctx.createLinearGradient(52, 52, W - 52, 190);
+            headerGrad.addColorStop(0, '#C62828');
+            headerGrad.addColorStop(1, '#8E0000');
+            drawRoundedRect(ctx, 52, 52, W - 104, 138, 18);
+            ctx.fillStyle = headerGrad;
+            ctx.fill();
 
-            if (!nameOk || !classOk) {
-                errEl.classList.add('show');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                setTimeout(() => (nameOk ? classEl : nameEl).focus(), 350);
-                return false;
-            }
-            errEl.classList.remove('show');
-            return true;
-        }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 34px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('🎄 10-дневно Коледно спортно предизвикателство', 82, 108);
 
-        /* =========================================================
-           ИЗПРАЩАНЕ ПО ИМЕЙЛ И КОПИРАНЕ НА РЕЗУЛТАТА
-           ========================================================= */
-        function buildReportText() {
-            const name = document.getElementById('studentName').value.trim();
-            const cls = document.getElementById('studentClass').value.trim();
+            ctx.fillStyle = '#FDE68A';
+            ctx.font = 'bold 21px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            ctx.fillText(`Ученик: ${name}   |   Клас: ${cls}`, 82, 154);
 
-            let totalDone = 0;
-            const dayParts = [];
+            // Обобщение (Отметки / Процент / Завършени дни)
+            drawRoundedRect(ctx, 52, 210, W - 104, 70, 14);
+            ctx.fillStyle = '#E8F5E9';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#A5D6A7';
+            ctx.stroke();
+
+            ctx.fillStyle = '#1B5E20';
+            ctx.font = 'bold 24px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+                `Общо отметки: ${totalDone} / ${TOTAL_CELLS} (${pct}%)    •    Напълно завършени дни: ${fullDays} / ${NUM_DAYS}`,
+                W / 2,
+                253
+            );
+
+            // Таблица 10x10
+            const tableX = 52;
+            const tableY = 302;
+            const labelW = 476;
+            const dayColW = 62;
+            const headerH = 44;
+            const rowH = 44;
+            const tableW = labelW + dayColW * NUM_DAYS;
+
+            // Заглавка на таблицата
+            ctx.fillStyle = '#1B5E20';
+            ctx.fillRect(tableX, tableY, tableW, headerH);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 17px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('🎅 Коледно упражнение', tableX + 16, tableY + 28);
+
+            ctx.textAlign = 'center';
             for (let d = 0; d < NUM_DAYS; d++) {
-                let dayDone = 0;
-                for (let e = 0; e < NUM_EXERCISES; e++) {
-                    if (state.grid[e][d]) dayDone++;
-                }
-                totalDone += dayDone;
-                dayParts.push(`Д${d + 1}: ${dayDone}/10`);
+                const cx = tableX + labelW + d * dayColW + dayColW / 2;
+                ctx.fillText(`Д${d + 1}`, cx, tableY + 28);
             }
 
-            const pct = Math.round((totalDone / TOTAL_CELLS) * 100);
+            // Редове на таблицата
+            for (let e = 0; e < NUM_EXERCISES; e++) {
+                const ry = tableY + headerH + e * rowH;
+                ctx.fillStyle = e % 2 === 0 ? '#FFFFFF' : '#FFFDF7';
+                ctx.fillRect(tableX, ry, tableW, rowH);
 
-            const exParts = EXERCISES.map((ex, eIdx) => {
-                let exDone = 0;
+                // Линия между редовете
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(tableX, ry + rowH);
+                ctx.lineTo(tableX + tableW, ry + rowH);
+                ctx.stroke();
+
+                // Име на упражнението
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`${e + 1}. ${EXERCISES[e].title}`, tableX + 16, ry + 28);
+
+                // Отметки за всеки ден
                 for (let d = 0; d < NUM_DAYS; d++) {
-                    if (state.grid[eIdx][d]) exDone++;
+                    const cx = tableX + labelW + d * dayColW;
+                    const checked = state.grid[e][d];
+
+                    // Вертикална линия
+                    ctx.strokeStyle = '#E2E8F0';
+                    ctx.beginPath();
+                    ctx.moveTo(cx, ry);
+                    ctx.lineTo(cx, ry + rowH);
+                    ctx.stroke();
+
+                    const bx = cx + (dayColW - 28) / 2;
+                    const by = ry + (rowH - 28) / 2;
+                    drawRoundedRect(ctx, bx, by, 28, 28, 6);
+                    if (checked) {
+                        ctx.fillStyle = '#2E7D32';
+                        ctx.fill();
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.font = 'bold 19px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('✓', bx + 14, by + 21);
+                    } else {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fill();
+                        ctx.strokeStyle = '#CBD5E1';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
                 }
-                return `${eIdx + 1}. ${ex.title}: ${exDone}/10`;
-            });
-
-            return [
-                'Коледно спортно предизвикателство (1. клас)',
-                `Име и фамилия: ${name}`,
-                `Клас: ${cls}`,
-                `Изпълнени упражнения: ${totalDone} / 100 (${pct}%)`,
-                '',
-                'По дни:',
-                dayParts.join(', '),
-                '',
-                'По упражнения:',
-                ...exParts
-            ].join('\n');
-        }
-
-        document.getElementById('sendEmailBtn').onclick = () => {
-            if (!validateStudentInfo()) return;
-            const name = document.getElementById('studentName').value.trim();
-            const cls = document.getElementById('studentClass').value.trim();
-            const subject = `Коледно спортно предизвикателство - ${name} (${cls})`;
-            const body = buildReportText();
-            const mailtoUrl = `mailto:${TEACHER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-            window.location.href = mailtoUrl;
-        };
-
-        function fallbackCopy(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            try {
-                document.execCommand('copy');
-            } catch (err) {
-                console.error('Грешка при копиране:', err);
             }
-            document.body.removeChild(ta);
+
+            // Външна рамка на таблицата
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(tableX, tableY, tableW, headerH + rowH * NUM_EXERCISES);
+
+            // Долен ред с обобщение по дни
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 16px system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            const daySummaryText = dayTotals.map((cnt, idx) => `Д${idx + 1}: ${cnt}/10`).join('  •  ');
+            ctx.fillText(daySummaryText, W / 2, H - 56);
+
+            return canvas;
         }
 
-        function showToast() {
+        function showToast(msg) {
             const toast = document.getElementById('copyToast');
+            if (msg) toast.textContent = msg;
             toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3600);
+            setTimeout(() => toast.classList.remove('show'), 4500);
+        }
+
+        function downloadCanvasAsPng(canvas, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
         document.getElementById('copyResultBtn').onclick = () => {
             if (!validateStudentInfo()) return;
-            const text = buildReportText();
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).then(showToast).catch(() => {
-                    fallbackCopy(text);
-                    showToast();
-                });
+
+            const canvas = generateResultCanvas();
+            const dataUrl = canvas.toDataURL('image/png');
+
+            // Показване на прегледа на снимката
+            const previewCard = document.getElementById('previewCard');
+            const previewImg = document.getElementById('resultPreviewImg');
+            previewImg.src = dataUrl;
+            previewCard.classList.add('show');
+            previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Изтегляне на файла PNG
+            downloadCanvasAsPng(canvas, 'koledno_predizvikatelstvo_rezultat.png');
+
+            // Копиране на изображението в клипборда (ако браузърът поддържа ClipboardItem)
+            const instructionMsg = 'Снимката е готова! Прикачете я и я изпратете на m.petrova@7suvarna.com';
+            if (navigator.clipboard && typeof ClipboardItem !== 'undefined' && canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        showToast(instructionMsg);
+                        return;
+                    }
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    navigator.clipboard.write([item]).then(() => {
+                        showToast(instructionMsg);
+                    }).catch(() => {
+                        showToast(instructionMsg);
+                    });
+                }, 'image/png');
             } else {
-                fallbackCopy(text);
-                showToast();
+                showToast(instructionMsg);
             }
         };
 
