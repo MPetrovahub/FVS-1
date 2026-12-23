@@ -822,6 +822,155 @@
         };
 
         /* =========================================================
+           ЗАПАЗВАНЕ, ЗАРЕЖДАНЕ, ТАБЛИЦА И ВАЛИДАЦИЯ
+           ========================================================= */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.name === 'string') state.name = parsed.name;
+                if (typeof parsed.cls === 'string') state.cls = parsed.cls;
+                if (Array.isArray(parsed.grid) && parsed.grid.length === NUM_EXERCISES) {
+                    state.grid = parsed.grid.map(row =>
+                        Array.isArray(row) && row.length === NUM_DAYS
+                            ? row.map(Boolean)
+                            : Array(NUM_DAYS).fill(false)
+                    );
+                }
+            } catch (e) {
+                console.warn('Неуспешно зареждане от localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Неуспешно запазване в localStorage:', e);
+            }
+        }
+
+        function validateStudentInfo() {
+            const nameEl = document.getElementById('studentName');
+            const classEl = document.getElementById('studentClass');
+            const errEl = document.getElementById('nameErrorMsg');
+            const nameOk = nameEl.value.trim().length > 0;
+            const classOk = classEl.value.trim().length > 0;
+
+            nameEl.classList.toggle('input-error', !nameOk);
+            classEl.classList.toggle('input-error', !classOk);
+
+            if (!nameOk || !classOk) {
+                errEl.classList.add('show');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                setTimeout(() => (nameOk ? classEl : nameEl).focus(), 350);
+                return false;
+            }
+            errEl.classList.remove('show');
+            return true;
+        }
+
+        function buildTable() {
+            const headRow = document.getElementById('tableHeadRow');
+            const tbody = document.getElementById('tableBody');
+
+            // Изчистваме предишните колонни заглавия (освен първото)
+            while (headRow.children.length > 1) {
+                headRow.removeChild(headRow.lastChild);
+            }
+
+            // Добавяме заглавки за Д1–Д10 с бутон за отмятане/изчистване на целия ден
+            for (let d = 0; d < NUM_DAYS; d++) {
+                const th = document.createElement('th');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'day-header-btn';
+                btn.dataset.day = d;
+                btn.title = `Отметни или изчисти Ден ${d + 1}`;
+                btn.innerHTML = `<span>Д${d + 1}</span><span class="day-count" id="dayCount${d}">0/10</span>`;
+                btn.onclick = () => {
+                    const allChecked = state.grid.every(row => row[d]);
+                    for (let e = 0; e < NUM_EXERCISES; e++) {
+                        state.grid[e][d] = !allChecked;
+                    }
+                    saveState();
+                    updateUI();
+                };
+                th.appendChild(btn);
+                headRow.appendChild(th);
+            }
+
+            // Попълваме редовете с 10-те упражнения
+            tbody.innerHTML = '';
+            EXERCISES.forEach((ex, eIdx) => {
+                const tr = document.createElement('tr');
+
+                const labelTd = document.createElement('td');
+                labelTd.className = 'exercise-cell';
+                labelTd.innerHTML = `
+                    <div class="ex-row-inner">
+                        <span class="ex-num">${eIdx + 1}</span>
+                        <div>
+                            <div class="ex-title">${ex.title}</div>
+                            <div class="ex-desc">${ex.desc}</div>
+                        </div>
+                    </div>
+                `;
+                tr.appendChild(labelTd);
+
+                for (let d = 0; d < NUM_DAYS; d++) {
+                    const td = document.createElement('td');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'check-cell-btn';
+                    btn.dataset.ex = eIdx;
+                    btn.dataset.day = d;
+                    btn.setAttribute('aria-label', `${ex.title} - Ден ${d + 1}`);
+                    btn.textContent = '✓';
+                    btn.onclick = () => {
+                        state.grid[eIdx][d] = !state.grid[eIdx][d];
+                        saveState();
+                        updateUI();
+                    };
+                    td.appendChild(btn);
+                    tr.appendChild(td);
+                }
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateUI() {
+            let totalDone = 0;
+            const dayTotals = Array(NUM_DAYS).fill(0);
+
+            document.querySelectorAll('.check-cell-btn').forEach(btn => {
+                const e = parseInt(btn.dataset.ex, 10);
+                const d = parseInt(btn.dataset.day, 10);
+                const checked = !!state.grid[e][d];
+                btn.classList.toggle('checked', checked);
+                if (checked) {
+                    totalDone++;
+                    dayTotals[d]++;
+                }
+            });
+
+            let fullDays = 0;
+            for (let d = 0; d < NUM_DAYS; d++) {
+                const dcEl = document.getElementById(`dayCount${d}`);
+                if (dcEl) dcEl.textContent = `${dayTotals[d]}/${NUM_EXERCISES}`;
+                if (dayTotals[d] === NUM_EXERCISES) fullDays++;
+            }
+
+            const pct = Math.round((totalDone / TOTAL_CELLS) * 100);
+            document.getElementById('totalDoneText').textContent = `${totalDone} / ${TOTAL_CELLS}`;
+            document.getElementById('totalPctText').textContent = `${pct}%`;
+            document.getElementById('progressFill').style.width = `${pct}%`;
+            document.getElementById('daysCompletedText').textContent = `Напълно завършени дни: ${fullDays} / ${NUM_DAYS}`;
+        }
+
+        /* =========================================================
            ГЕНЕРИРАНЕ НА PNG СНИМКА, КОПИРАНЕ И ИЗТЕГЛЯНЕ
            ========================================================= */
         function drawRoundedRect(ctx, x, y, width, height, radius) {
